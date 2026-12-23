@@ -13,20 +13,30 @@ export interface ResizeObserverConfig {
 
 export type ResizeObserverServiceCallback = (resize: ResizeObserverEntry) => void;
 
+interface SharedObserver {
+    callbacks: Map<Element, ResizeObserverServiceCallback>;
+    observer: ResizeObserver;
+}
+
 @Injectable({ providedIn: 'root' })
 export class NgxResizeObserverService implements OnDestroy {
-    private elementMap = new Map<Element, ResizeObserverServiceCallback>();
-    private observer: ResizeObserver | null = null;
+    // An observer watches an element once, so another callback for the same
+    // element goes to the next observer. Most pages only need one.
+    private shared: SharedObserver[] = [];
 
     constructor(private readonly ngZone: NgZone) {}
 
     ngOnDestroy() {
-        this.clearObserver();
+        for (const { observer } of this.shared) {
+            observer.disconnect();
+        }
+
+        this.shared = [];
     }
 
     /**
-     * Each element has one callback. Observing an element again replaces its
-     * callback and box model. Does nothing on a server.
+     * An element can have several callbacks. Using the same callback for the
+     * same element again only changes its box model. Does nothing on a server.
      */
     observe(
         element: Element,
@@ -37,33 +47,52 @@ export class NgxResizeObserverService implements OnDestroy {
             return;
         }
 
-        this.observer ??= new ResizeObserver(resizes => {
-            // Enter the zone once so a batch causes one change detection.
-            this.ngZone.run(() => {
-                for (const resize of resizes) {
-                    this.elementMap.get(resize.target)?.(resize);
-                }
-            });
-        });
-        this.elementMap.set(element, callback);
-        this.observer.observe(element, {
+        this.unobserve(element, callback);
+        let shared = this.shared.find(item => !item.callbacks.has(element));
+
+        if (!shared) {
+            shared = this.createObserver();
+            this.shared.push(shared);
+        }
+
+        shared.callbacks.set(element, callback);
+        shared.observer.observe(element, {
             box: boxModel === 'border-box' ? 'border-box' : 'content-box',
         });
     }
 
-    unobserve(element: Element) {
-        if (this.elementMap.delete(element)) {
-            this.observer?.unobserve(element);
+    /**
+     * Removes one callback, or every callback of the element when none is
+     * given. That includes the ones from `(onResize)`.
+     */
+    unobserve(element: Element, callback?: ResizeObserverServiceCallback) {
+        this.shared = this.shared.filter(({ callbacks, observer }) => {
+            const found = callbacks.get(element);
 
-            if (!this.elementMap.size) {
-                this.clearObserver();
+            if (found && (!callback || callback === found)) {
+                callbacks.delete(element);
+                observer.unobserve(element);
             }
-        }
+
+            if (!callbacks.size) {
+                observer.disconnect();
+            }
+
+            return callbacks.size > 0;
+        });
     }
 
-    private clearObserver() {
-        this.observer?.disconnect();
-        this.observer = null;
-        this.elementMap.clear();
+    private createObserver(): SharedObserver {
+        const callbacks = new Map<Element, ResizeObserverServiceCallback>();
+        const observer = new ResizeObserver(resizes => {
+            // Enter the zone once so a batch causes one change detection.
+            this.ngZone.run(() => {
+                for (const resize of resizes) {
+                    callbacks.get(resize.target)?.(resize);
+                }
+            });
+        });
+
+        return { callbacks, observer };
     }
 }

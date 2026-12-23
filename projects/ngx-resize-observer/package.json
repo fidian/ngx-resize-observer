@@ -1,6 +1,6 @@
 {
   "name": "ngx-resize-observer",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "description": "Angular directive and service that report when an element changes size, using ResizeObserver.",
   "keywords": [
     "angular",

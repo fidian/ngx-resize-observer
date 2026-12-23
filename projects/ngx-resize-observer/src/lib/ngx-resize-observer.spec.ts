@@ -102,6 +102,31 @@ describe('NgxResizeObserverDirective', () => {
         expect(disconnect).toHaveBeenCalledTimes(1);
     });
 
+    it('works on an element that code also observes', async () => {
+        const service = TestBed.inject(NgxResizeObserverService);
+        const callback = vi.fn();
+        service.observe(element, callback);
+        await settle();
+        expect(callback).toHaveBeenCalledTimes(1);
+        expect(host.entries).toEqual([]);
+
+        element.style.width = '120px';
+        await settle();
+        expect(callback).toHaveBeenCalledTimes(2);
+        expect(host.entries.length).toBe(1);
+
+        // Removing the directive leaves the other callback in place.
+        host.show.set(false);
+        await fixture.whenStable();
+        document.body.append(element);
+        element.style.width = '140px';
+        await settle();
+        element.remove();
+        expect(callback).toHaveBeenCalledTimes(3);
+        expect(host.entries.length).toBe(1);
+        service.unobserve(element, callback);
+    });
+
     it('works through the module', async () => {
         const moduleFixture = TestBed.createComponent(ModuleHostComponent);
         await moduleFixture.whenStable();
@@ -145,18 +170,61 @@ describe('NgxResizeObserverService', () => {
         expect(disconnect).toHaveBeenCalledTimes(1);
     });
 
-    it('releases an element that was observed twice', async () => {
-        const disconnect = vi.spyOn(ResizeObserver.prototype, 'disconnect');
-        const first = vi.fn();
-        const second = vi.fn();
-        service.observe(elements[0], first, '');
-        service.observe(elements[0], second, 'border-box');
+    it('calls every callback of an element, each with its box model', async () => {
+        const content = vi.fn();
+        const border = vi.fn();
+        service.observe(elements[0], content);
         await settle();
-        expect(first).not.toHaveBeenCalled();
-        expect(second).toHaveBeenCalledTimes(1);
+        expect(content).toHaveBeenCalledTimes(1);
+
+        // The new callback gets its first event. The old one is left alone.
+        service.observe(elements[0], border, 'border-box');
+        await settle();
+        expect(content).toHaveBeenCalledTimes(1);
+        expect(border).toHaveBeenCalledTimes(1);
+
+        elements[0].style.padding = '5px 0';
+        await settle();
+        expect(content).toHaveBeenCalledTimes(1);
+        expect(border).toHaveBeenCalledTimes(2);
+
+        elements[0].style.height = '30px';
+        await settle();
+        expect(content).toHaveBeenCalledTimes(2);
+        expect(border).toHaveBeenCalledTimes(3);
+    });
+
+    it('removes one callback or all of them', async () => {
+        const disconnect = vi.spyOn(ResizeObserver.prototype, 'disconnect');
+        const callbacks = [vi.fn(), vi.fn(), vi.fn()];
+        callbacks.forEach(callback => service.observe(elements[0], callback));
+        service.unobserve(elements[0], callbacks[0]);
+        service.unobserve(elements[0], () => {});
+        await settle();
+        expect(callbacks.map(c => c.mock.calls.length)).toEqual([0, 1, 1]);
 
         service.unobserve(elements[0]);
-        expect(disconnect).toHaveBeenCalledTimes(1);
+        elements[0].style.height = '30px';
+        await settle();
+        expect(callbacks.map(c => c.mock.calls.length)).toEqual([0, 1, 1]);
+        expect(disconnect).toHaveBeenCalledTimes(3);
+    });
+
+    it('changes the box model when the callback is the same', async () => {
+        const callback = vi.fn();
+        service.observe(elements[0], callback);
+        service.observe(elements[0], callback, 'border-box');
+        await settle();
+        expect(callback).toHaveBeenCalledTimes(1);
+
+        elements[0].style.padding = '5px';
+        await settle();
+        expect(callback).toHaveBeenCalledTimes(2);
+
+        service.unobserve(elements[0], callback);
+        elements[0].style.padding = '10px';
+        await settle();
+        expect(callback).toHaveBeenCalledTimes(2);
     });
 
     it('skips an element released by an earlier callback', async () => {

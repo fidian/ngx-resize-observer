@@ -1,6 +1,6 @@
 # ngx-resize-observer
 
-Angular directive and service that tell you when an element changes size, for any reason. They use [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), and all elements share one observer.
+Angular directive and service that tell you when an element changes size, for any reason. They use [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), and elements share observers.
 
 To know when an element scrolls into view, use [ngx-visibility](https://github.com/fidian/ngx-visibility). To know when its attributes or children change, use [ngx-mutation-observer](https://github.com/fidian/ngx-mutation-observer).
 
@@ -9,7 +9,7 @@ To know when an element scrolls into view, use [ngx-visibility](https://github.c
 
     npm install ngx-resize-observer
 
-Version 4 is for Angular 22. It works with or without zone.js, with `OnPush` components and with server-side rendering, where it does nothing.
+Versions 4 and 5 are for Angular 22. It works with or without zone.js, with `OnPush` components and with server-side rendering, where it does nothing.
 
 
 ## Directive
@@ -43,7 +43,7 @@ By default the content box is watched. To include padding and borders, set `resi
 
 ## Service
 
-Use the service to watch an element from code. Each element has one callback, so do not also put `(onResize)` on an element you pass to the service.
+Use the service to watch an element from code. An element can have several callbacks, also together with `(onResize)`, and each has its own box model.
 
 ```ts
 import { Component, ElementRef, inject, OnDestroy, OnInit } from '@angular/core';
@@ -60,16 +60,27 @@ export class ExampleComponent implements OnDestroy, OnInit {
     ngOnInit() {
         this.resizeObserver.observe(
             this.element.nativeElement,
-            entry => console.log(entry.contentRect.width),
+            this.handleResize,
             'content-box' // Optional. Can be 'border-box'.
         );
     }
 
     ngOnDestroy() {
-        this.resizeObserver.unobserve(this.element.nativeElement);
+        this.resizeObserver.unobserve(
+            this.element.nativeElement,
+            this.handleResize
+        );
     }
+
+    private readonly handleResize = (entry: ResizeObserverEntry) => {
+        console.log(entry.contentRect.width);
+    };
 }
 ```
+
+`unobserve()` without a callback removes every callback of the element, including the one from `(onResize)`.
+
+Before version 5, an element had one callback, and observing it again replaced that callback. Now it adds another one, unless it is the same function.
 
 
 ## "ResizeObserver loop" errors

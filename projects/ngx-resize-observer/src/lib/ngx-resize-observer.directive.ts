@@ -23,6 +23,11 @@ export class NgxResizeObserverDirective
     @Input() resizeBoxModel = '';
     @Output() onResize = new EventEmitter<ResizeObserverEntry>();
     private observing = false;
+    private readonly callback = (resize: ResizeObserverEntry) => {
+        this.ngZone.run(() => {
+            this.onResize.emit(resize);
+        });
+    };
 
     constructor(
         private readonly elementRef: ElementRef,
@@ -49,11 +54,7 @@ export class NgxResizeObserverDirective
         if (!this.observing) {
             this.ngxResizeObserverService.observe(
                 this.elementRef.nativeElement,
-                resize => {
-                    this.ngZone.run(() => {
-                        this.onResize.emit(resize);
-                    });
-                },
+                this.callback,
                 this.resizeBoxModel
             );
             this.observing = true;
@@ -62,7 +63,10 @@ export class NgxResizeObserverDirective
 
     private unobserve() {
         if (this.observing) {
-            this.ngxResizeObserverService.unobserve(this.elementRef.nativeElement);
+            this.ngxResizeObserverService.unobserve(
+                this.elementRef.nativeElement,
+                this.callback
+            );
             this.observing = false;
         }
     }
