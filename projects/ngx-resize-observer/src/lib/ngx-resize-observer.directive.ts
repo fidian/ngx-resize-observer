@@ -35,7 +35,7 @@ export class NgxResizeObserverDirective
     }
 
     ngOnChanges(changes: SimpleChanges) {
-        if (this.observing && (changes['resizeBoxModel'] || changes['onResize'])) {
+        if (this.observing && changes['resizeBoxModel']) {
             this.unobserve();
             this.observe();
         }

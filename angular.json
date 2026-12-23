@@ -10,19 +10,42 @@
       "prefix": "lib",
       "architect": {
         "build": {
-          "builder": "@angular/build:ng-packagr",
+          "builder": "@angular/build:library",
           "options": {
-            "project": "projects/ngx-resize-observer/ng-package.json"
+            "tsConfig": "projects/ngx-resize-observer/tsconfig.lib.json",
+            "outputPath": "dist/ngx-resize-observer",
+            "assets": [
+              {
+                "glob": "README.md",
+                "input": "."
+              },
+              {
+                "glob": "LICENSE.md",
+                "input": "."
+              }
+            ]
           },
           "configurations": {
             "production": {
               "tsConfig": "projects/ngx-resize-observer/tsconfig.lib.prod.json"
             },
-            "development": {
-              "tsConfig": "projects/ngx-resize-observer/tsconfig.lib.json"
-            }
+            "development": {}
           },
           "defaultConfiguration": "production"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "tsConfig": "projects/ngx-resize-observer/tsconfig.spec.json",
+            "buildTarget": "ngx-resize-observer:build:development",
+            "runner": "vitest",
+            "runnerConfig": "vitest.config.mts",
+            "isolate": true,
+            "coverageReporters": [
+              "text"
+            ],
+            "polyfills": []
+          }
         }
       }
     },
@@ -87,14 +110,11 @@
             }
           },
           "defaultConfiguration": "development"
-        },
-        "extract-i18n": {
-          "builder": "@angular/build:extract-i18n",
-          "options": {
-            "buildTarget": "demo:build"
-          }
         }
       }
     }
+  },
+  "cli": {
+    "analytics": false
   }
 }

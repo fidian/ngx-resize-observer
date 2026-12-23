@@ -13,72 +13,57 @@ export interface ResizeObserverConfig {
 
 export type ResizeObserverServiceCallback = (resize: ResizeObserverEntry) => void;
 
-@Injectable()
+@Injectable({ providedIn: 'root' })
 export class NgxResizeObserverService implements OnDestroy {
-    private count = 0;
     private elementMap = new Map<Element, ResizeObserverServiceCallback>();
     private observer: ResizeObserver | null = null;
 
     constructor(private readonly ngZone: NgZone) {}
 
     ngOnDestroy() {
-        if (this.observer) {
-            this.clearObserver();
-        }
+        this.clearObserver();
     }
 
+    /**
+     * Each element has one callback. Observing an element again replaces its
+     * callback and box model. Does nothing on a server.
+     */
     observe(
         element: Element,
         callback: ResizeObserverServiceCallback,
-        boxModel: string
+        boxModel = ''
     ) {
-        if (!this.observer) {
-            this.observer = new ResizeObserver(resizes => {
-                for (const resize of resizes) {
-                    const cb = this.elementMap.get(resize.target);
+        if (typeof ResizeObserver === 'undefined') {
+            return;
+        }
 
-                    if (cb) {
-                        this.ngZone.run(() => {
-                            cb(resize);
-                        });
-                    }
+        this.observer ??= new ResizeObserver(resizes => {
+            // Enter the zone once so a batch causes one change detection.
+            this.ngZone.run(() => {
+                for (const resize of resizes) {
+                    this.elementMap.get(resize.target)?.(resize);
                 }
             });
-        }
-
-        if (boxModel === 'border-box') {
-            this.observer.observe(element, {
-                box: 'border-box'
-            });
-        } else {
-            this.observer.observe(element);
-        }
-
-        this.count += 1;
+        });
         this.elementMap.set(element, callback);
+        this.observer.observe(element, {
+            box: boxModel === 'border-box' ? 'border-box' : 'content-box',
+        });
     }
 
     unobserve(element: Element) {
-        const cb = this.elementMap.get(element);
+        if (this.elementMap.delete(element)) {
+            this.observer?.unobserve(element);
 
-        if (cb && this.observer) {
-            this.observer.unobserve(element);
-            this.elementMap.delete(element);
-            this.count -= 1;
-
-            if (this.count === 0) {
+            if (!this.elementMap.size) {
                 this.clearObserver();
             }
         }
     }
 
     private clearObserver() {
-        if (this.observer) {
-            this.observer.disconnect();
-        }
-
+        this.observer?.disconnect();
         this.observer = null;
-        this.count = 0;
-        this.elementMap = new Map<Element, ResizeObserverServiceCallback>();
+        this.elementMap.clear();
     }
 }

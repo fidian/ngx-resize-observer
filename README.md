@@ -1,58 +1,87 @@
-# NgxResizeObserver
+# ngx-resize-observer
 
-Angular 21.x library to monitor changes to elements. Uses ResizeObserver to do the work.
+Angular directive and service that tell you when an element changes size, for any reason. They use [ResizeObserver](https://developer.mozilla.org/en-US/docs/Web/API/ResizeObserver), and all elements share one observer.
 
-If you would like to simply know when elements are visible, check out [ngx-visibility](https://github.com/fidian/ngx-visibility/).
-
-If you want to be notified when DOM elements change properties, [ngx-mutation-observer](https://github.com/fidian/ngx-mutation-observer/) would be a good pick.
-
-
-## Demonstration
-
-There's a [live demo](https://codesandbox.io/s/github/fidian/ngx-resize-observer-demo/tree/master/) over at CodeSandbox.io.
+To know when an element scrolls into view, use [ngx-visibility](https://github.com/fidian/ngx-visibility). To know when its attributes or children change, use [ngx-mutation-observer](https://github.com/fidian/ngx-mutation-observer).
 
 
 ## Installation
 
-Install like other Angular libraries. First run a command to download the module.
-
     npm install ngx-resize-observer
 
-Next, add the module to your project.
-
-    import { BrowserModule } from '@angular/platform-browser';
-    import { NgModule } from '@angular/core';
-    import { FormsModule } from '@angular/forms';
-
-    // Import the module
-    import { NgxResizeObserverModule } from 'ngx-resize-observer';
-
-    import { AppComponent } from './app.component';
-
-    @NgModule({
-        declarations: [AppComponent, ItemComponent],
-
-        // Include the module.
-        imports: [BrowserModule, FormsModule, NgxResizeObserverModule],
-        providers: [],
-        bootstrap: [AppComponent]
-    })
-    export class AppModule {}
-
-Finally, you leverage the service directly or use some directives for common uses.
+Version 4 is for Angular 22. It works with or without zone.js, with `OnPush` components and with server-side rendering, where it does nothing.
 
 
-## NgxResizeObserverDirective
+## Directive
 
-Emits `ResizeObserverEntry` when a resize is detected for that element.
+Import the directive in your component. In an `NgModule`, import `NgxResizeObserverModule` instead.
 
-    <div (onResize)="handleResize($event)"></div>
+```ts
+import { Component } from '@angular/core';
+import { NgxResizeObserverDirective } from 'ngx-resize-observer';
 
-Only one property is configurable, which is the box model. When not specified, it defaults to "content-box". To change this, use the `resizeBoxModel` directive. The only allowed values are "content-box" and "border-box".
+@Component({
+    selector: 'app-example',
+    imports: [NgxResizeObserverDirective],
+    template: `<div (onResize)="handleResize($event)"></div>`,
+})
+export class ExampleComponent {
+    handleResize(entry: ResizeObserverEntry) {
+        console.log(entry.contentRect.width, entry.contentRect.height);
+    }
+}
+```
 
-    <div (onResize)="handleResize($event)" resizeBoxModel="border-box"></div>
+The event also fires once when the element is first observed.
+
+By default the content box is watched. To include padding and borders, set `resizeBoxModel` to `border-box`.
+
+```html
+<div (onResize)="handleResize($event)" resizeBoxModel="border-box"></div>
+```
+
+
+## Service
+
+Use the service to watch an element from code. Each element has one callback, so do not also put `(onResize)` on an element you pass to the service.
+
+```ts
+import { Component, ElementRef, inject, OnDestroy, OnInit } from '@angular/core';
+import { NgxResizeObserverService } from 'ngx-resize-observer';
+
+@Component({
+    selector: 'app-example',
+    template: '',
+})
+export class ExampleComponent implements OnDestroy, OnInit {
+    private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
+    private readonly resizeObserver = inject(NgxResizeObserverService);
+
+    ngOnInit() {
+        this.resizeObserver.observe(
+            this.element.nativeElement,
+            entry => console.log(entry.contentRect.width),
+            'content-box' // Optional. Can be 'border-box'.
+        );
+    }
+
+    ngOnDestroy() {
+        this.resizeObserver.unobserve(this.element.nativeElement);
+    }
+}
+```
+
+
+## "ResizeObserver loop" errors
+
+The browser reports `ResizeObserver loop completed with undelivered notifications` when a handler resizes an observed element right away. It is harmless, because the event arrives in the next frame. To avoid it, make the change inside `requestAnimationFrame()`.
+
+
+## Development
+
+`npm start` runs the demo in `projects/demo`. `npm test` needs Google Chrome. `npm run build && npm run test:package` checks the built package in a small app.
 
 
 ## License
 
-This project is licensed under an [MIT license](LICENSE.md).
+[MIT](LICENSE.md)

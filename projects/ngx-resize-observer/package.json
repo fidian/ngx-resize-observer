@@ -1,9 +1,29 @@
 {
   "name": "ngx-resize-observer",
-  "version": "4.0.0",
+  "version": "4.1.0",
+  "description": "Angular directive and service that report when an element changes size, using ResizeObserver.",
+  "keywords": [
+    "angular",
+    "directive",
+    "resize",
+    "resize-observer",
+    "ResizeObserver",
+    "dom",
+    "ngx"
+  ],
+  "author": "Tyler Akins <fidian@rumkin.com>",
   "license": "MIT",
   "repository": {
-    "url": "https://github.com/fidian/ngx-resize-observer"
+    "type": "git",
+    "url": "git+https://github.com/fidian/ngx-resize-observer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fidian/ngx-resize-observer/issues"
+  },
+  "homepage": "https://github.com/fidian/ngx-resize-observer#readme",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/public-api.ts"
   },
   "peerDependencies": {
     "@angular/common": "^22.0.0",

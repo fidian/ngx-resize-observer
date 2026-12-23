@@ -1,24 +1,54 @@
 {
-  "name": "ngx-resize-observer",
+  "name": "ngx-resize-observer-workspace",
   "version": "0.0.0",
-  "scripts": {
-    "build": "ng build ngx-resize-observer && cp README.md LICENSE.md dist/ngx-resize-observer",
-    "ng": "ng",
-    "reinstall": "rm -rf .angular/ node_modules/ package-lock.json && npm install && npm install && npm ls -a > /dev/null",
-    "start": "ng serve demo"
-  },
   "private": true,
+  "description": "Angular directive and service that report when an element changes size, using ResizeObserver.",
+  "keywords": [
+    "angular",
+    "directive",
+    "resize",
+    "resize-observer",
+    "ResizeObserver",
+    "dom",
+    "ngx"
+  ],
+  "author": "Tyler Akins <fidian@rumkin.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fidian/ngx-resize-observer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fidian/ngx-resize-observer/issues"
+  },
+  "homepage": "https://github.com/fidian/ngx-resize-observer#readme",
+  "scripts": {
+    "build": "ng build ngx-resize-observer",
+    "build:demo": "ng build demo",
+    "ng": "ng",
+    "start": "ng serve demo",
+    "test": "ng test ngx-resize-observer --no-watch",
+    "test:coverage": "ng test ngx-resize-observer --no-watch --coverage",
+    "test:package": "node test/package/run.mjs"
+  },
   "dependencies": {
-    "@angular/common": "^22.0.2",
-    "@angular/core": "^22.0.2"
+    "@angular/common": "^22.3.4",
+    "@angular/core": "^22.3.4"
   },
   "devDependencies": {
-    "@angular/build": "^22.0.3",
-    "@angular/cli": "^22.0.3",
-    "@angular/forms": "^22.0.2",
-    "@angular/platform-browser": "^22.0.2",
-    "@angular/platform-browser-dynamic": "^22.0.2",
-    "ng-packagr": "^22.0.0",
-    "typescript": "~6.0.3"
+    "@angular/build": "^22.3.2",
+    "@angular/cli": "^22.3.2",
+    "@angular/compiler": "^22.3.4",
+    "@angular/compiler-cli": "^22.3.4",
+    "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-server": "^22.3.4",
+    "@vitest/browser-playwright": "^5.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
+    "playwright": "^1.66.1",
+    "rxjs": "^7.8.2",
+    "tslib": "^2.9.1",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "zone.js": "^0.16.4"
   }
 }
